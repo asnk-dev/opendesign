@@ -9,9 +9,16 @@ client from source.
 ## Run or build
 
 ```console
-nix build .#open-design
-nix run .
+nix build --accept-flake-config .#open-design
+nix run --accept-flake-config .
 ```
+
+The flake's `nixConfig` adds the `opendesign.cachix.org` and `cache.asnk.io`
+binary caches. The `Build and cache` Forgejo workflow
+(`.forgejo/workflows/cache.yaml`) builds `x86_64-linux` on every push to
+`main`. It uploads to Cachix with the `CACHIX_AUTH_TOKEN` repository secret,
+and to niks3 (`amber.asnk.io`, served as `cache.asnk.io`) through Forgejo
+OIDC.
 
 ## NixOS
 

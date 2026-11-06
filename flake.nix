@@ -1,6 +1,17 @@
 {
   description = "opendesign: Nix packaging for the OpenDesign desktop client";
 
+  nixConfig = {
+    extra-substituters = [
+      "https://opendesign.cachix.org"
+      "https://cache.asnk.io"
+    ];
+    extra-trusted-public-keys = [
+      "opendesign.cachix.org-1:Caa435jF1S8I4XBFWauT5jPd0X92SVDyzXNj/VraSss="
+      "cache.asnk.io:DKhl0+cwd1dbzpuDbpVkpAAZPOqRES6HxuUSRXEitgA="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/master";
     home-manager = {
