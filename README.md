@@ -37,6 +37,34 @@ nix run .
 }
 ```
 
+## Home Manager
+
+```nix
+{
+  inputs.opendesign.url = "git+https://forge.asnk.io/sugar/opendesign";
+
+  outputs = { home-manager, nixpkgs, opendesign, ... }: {
+    homeConfigurations.me = home-manager.lib.homeManagerConfiguration {
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        opendesign.homeModules.default
+        ({ pkgs, ... }: {
+          programs.open-design = {
+            enable = true;
+            extraPackages = [ pkgs.git ];
+          };
+        })
+      ];
+    };
+  };
+}
+```
+
+Both modules take the same `programs.open-design` options. The NixOS module
+installs into `environment.systemPackages`; the Home Manager module installs
+into `home.packages`. `programs.open-design.finalPackage` is the installed
+package, with `extraPackages` on its PATH.
+
 `overlays.default` adds `pkgs.open-design`.
 
 ## Build

@@ -9,8 +9,10 @@ tag in `package.nix`.
 
 - `package.nix` builds the pnpm workspace offline and assembles the Electron
   app the way upstream `tools/pack/src/linux.ts` does.
-- `nixos-module.nix` exposes `programs.open-design`; `tests/module-check.nix`
-  evaluates it.
+- `module-common.nix` defines the shared `programs.open-design` options;
+  `nixos-module.nix` and `home-manager-module.nix` install its
+  `finalPackage`. `tests/module-check.nix` and
+  `tests/home-manager-check.nix` evaluate them.
 - `patches/` holds Nix-specific upstream patches. Keep each one minimal and
   named `nix-<purpose>.patch`.
 - When bumping upstream, update `version`, `src.hash`, and `pnpmDeps.hash`

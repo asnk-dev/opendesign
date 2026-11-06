@@ -1,10 +1,20 @@
 {
   description = "opendesign: Nix packaging for the OpenDesign desktop client";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/master";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/master";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      home-manager,
+    }:
     let
       supportedSystems = [
         "x86_64-linux"
@@ -37,6 +47,11 @@
             inherit (nixpkgs.lib) nixosSystem;
             package = self.packages.${system}.open-design;
           };
+          home-manager = pkgs.callPackage ./tests/home-manager-check.nix {
+            homeManagerModule = ./home-manager-module.nix;
+            inherit (home-manager.lib) homeManagerConfiguration;
+            package = self.packages.${system}.open-design;
+          };
         }
       );
 
@@ -55,5 +70,15 @@
           );
         };
       nixosModules.open-design = self.nixosModules.default;
+
+      homeModules.default =
+        { lib, pkgs, ... }:
+        {
+          imports = [ ./home-manager-module.nix ];
+          programs.open-design.package = lib.mkDefault (
+            self.packages.${pkgs.stdenv.hostPlatform.system}.open-design
+          );
+        };
+      homeModules.open-design = self.homeModules.default;
     };
 }
