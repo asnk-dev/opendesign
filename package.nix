@@ -120,7 +120,17 @@ stdenv.mkDerivation (finalAttrs: {
     # The sidecars run under Node 24, not Electron, so native addons target
     # the Node ABI. Keep only the loadable addons; the gyp intermediates
     # reference the build toolchain.
-    export npm_config_nodedir=${nodejs}
+    #
+    # Node >= 24.19 headers make node::ObjectWrap register environment cleanup
+    # hooks, but the 24.x runtime lacks the hook registry that lets removal run
+    # outside a Node context, so a Statement finalized by GC aborts the daemon
+    # (nodejs/node#65446). Build against headers with the <= 24.18 ObjectWrap.
+    mkdir nodedir
+    cp -rL --no-preserve=mode ${nodejs}/include nodedir/include
+    substituteInPlace nodedir/include/node/node_object_wrap.h \
+      --replace-fail 'AddEnvironmentCleanupHook(v8::Isolate::GetCurrent(), CleanupHook, this);' "" \
+      --replace-fail 'RemoveEnvironmentCleanupHook(v8::Isolate::GetCurrent(), CleanupHook, this);' ""
+    export npm_config_nodedir="$PWD/nodedir"
     for addon in better-sqlite3 node-pty; do
       pushd "app/node_modules/$addon"
       ${nodejs}/lib/node_modules/npm/bin/node-gyp-bin/node-gyp rebuild --release
