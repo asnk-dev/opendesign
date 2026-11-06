@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-export CACHIX_CACHE_NAME := env("CACHIX_CACHE_NAME", "opendesign")
+export CACHIX_CACHE_NAME := env("CACHIX_CACHE_NAME", "od")
 
 # List available recipes.
 default:

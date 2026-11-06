@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  cachixCacheName = "opendesign";
+  cachixCacheName = "od";
 in
 {
   name = "opendesign";

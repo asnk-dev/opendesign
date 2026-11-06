@@ -13,7 +13,7 @@ nix build --accept-flake-config .#open-design
 nix run --accept-flake-config .
 ```
 
-The flake's `nixConfig` adds the `opendesign.cachix.org` and `cache.asnk.io`
+The flake's `nixConfig` adds the `od.cachix.org` and `cache.asnk.io`
 binary caches. The `Build and cache` Forgejo workflow
 (`.forgejo/workflows/cache.yaml`) builds `x86_64-linux` on every push to
 `main`. It uploads to Cachix with the `CACHIX_AUTH_TOKEN` repository secret,

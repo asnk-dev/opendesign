@@ -3,11 +3,11 @@
 
   nixConfig = {
     extra-substituters = [
-      "https://opendesign.cachix.org"
+      "https://od.cachix.org"
       "https://cache.asnk.io"
     ];
     extra-trusted-public-keys = [
-      "opendesign.cachix.org-1:Caa435jF1S8I4XBFWauT5jPd0X92SVDyzXNj/VraSss="
+      "od.cachix.org-1:HsBpCkPshkqTLl8oVUR3HHXwyyKrudD50DNr5WxlNag="
       "cache.asnk.io:DKhl0+cwd1dbzpuDbpVkpAAZPOqRES6HxuUSRXEitgA="
     ];
   };
