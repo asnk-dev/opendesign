@@ -98,6 +98,11 @@ without network access:
 - The resource tree (skills, design systems, templates, plugins, DSH runtime)
   comes from upstream's own `copyBundledResourceTrees` and
   `packBundledDshRuntime`.
+- The prebuilt Vela CLI and its OpenCode companion from
+  `@powerformer/vela-cli` are copied with upstream's
+  `copyOptionalVelaCliBinary` into `resources/open-design/bin` and patched
+  with `autoPatchelf`. They back the first-party AMR provider and its sign-in.
+  OpenCode is a Bun single-file executable and is excluded from stripping.
 - The app runs on nixpkgs Electron. The generated `main.cjs` points
   `process.resourcesPath` at `share/open-design/resources`, where
   electron-builder would have put `extraResources`.

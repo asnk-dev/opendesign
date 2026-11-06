@@ -59,19 +59,25 @@ stdenv.mkDerivation (finalAttrs: {
     python3
   ];
 
-  # Prebuilt sharp/libvips and onnxruntime shared objects; runtime shebangs
-  # resolve to the same Node as resources/open-design/bin/node.
+  # Prebuilt sharp/libvips and onnxruntime shared objects and the bundled Vela
+  # CLI; runtime shebangs resolve to the same Node as resources/open-design/bin/node.
   buildInputs = [
     (lib.getLib stdenv.cc.cc)
     nodejs-slim_24
   ];
 
   # The bundled Node copy is already linked against the store; only patch the
-  # prebuilt addons.
+  # prebuilt addons and the Vela CLI with its OpenCode companion.
   dontAutoPatchelf = true;
   postFixup = ''
-    autoPatchelf "$out/share/open-design/resources/app/node_modules"
+    autoPatchelf \
+      "$out/share/open-design/resources/app/node_modules" \
+      "$out/share/open-design/resources/open-design/bin/vela" \
+      "$out/share/open-design/resources/open-design/bin/libexec"
   '';
+
+  # OpenCode is a Bun single-file executable; strip corrupts it.
+  stripExclude = [ "opencode" ];
 
   env = {
     ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
@@ -165,20 +171,26 @@ stdenv.mkDerivation (finalAttrs: {
     EOF
     mv app "$resources/app"
 
-    # extraResources, as written by copyResourceTree in tools-pack. Nested pnpm
-    # calls use npm_execpath; without it they fall back to corepack.
+    # extraResources, as written by copyResourceTree and copyOptionalVelaCliBinary
+    # in tools-pack. Nested pnpm calls use npm_execpath; without it they fall
+    # back to corepack. The Vela CLI backs the first-party AMR provider and its
+    # sign-in; strict validation runs it, which the unpatched binary cannot.
     npm_execpath="$(command -v pnpm)" OD_NIX_RESOURCE_ROOT="$resources/open-design" \
       pnpm exec tsx --eval '
       import { copyBundledResourceTrees, packBundledDshRuntime } from "./tools/pack/src/resources/index.ts";
+      import { copyOptionalVelaCliBinary } from "./tools/pack/src/vela-cli.ts";
       const roots = { workspaceRoot: process.cwd(), resourceRoot: process.env.OD_NIX_RESOURCE_ROOT };
       (async () => {
         await copyBundledResourceTrees(roots);
         await packBundledDshRuntime(roots);
+        await copyOptionalVelaCliBinary({ platform: "linux", resourceRoot: roots.resourceRoot });
       })().catch((error) => {
         console.error(error);
         process.exit(1);
       });
     '
+    test -x "$resources/open-design/bin/vela"
+    test -x "$resources/open-design/bin/libexec/opencode/opencode"
     # A copy, not a symlink: the daemon trusts resources under the directory
     # its execPath sits in (resolveProcessResourcesPath in daemon-paths.ts).
     install -Dm755 ${lib.getExe nodejs-slim_24} "$resources/open-design/bin/node"
