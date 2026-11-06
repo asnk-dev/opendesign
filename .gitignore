@@ -1,0 +1,23 @@
+/result
+/result-*
+/.direnv
+
+# Pi local state; keep the project MCP configuration tracked.
+/.pi/*
+!/.pi/mcp.json
+/.envrc.local
+
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit
+.pre-commit-config.yaml
+
+# env files
+.env
+.env.local

@@ -1,0 +1,59 @@
+{
+  description = "opendesign: Nix packaging for the OpenDesign desktop client";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/master";
+
+  outputs =
+    { self, nixpkgs }:
+    let
+      supportedSystems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      packageFor = system: nixpkgs.legacyPackages.${system}.callPackage ./package.nix { };
+    in
+    {
+      packages = forAllSystems (
+        system:
+        let
+          package = packageFor system;
+        in
+        {
+          default = package;
+          open-design = package;
+        }
+      );
+
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          package = self.packages.${system}.open-design;
+          module = pkgs.callPackage ./tests/module-check.nix {
+            nixosModule = ./nixos-module.nix;
+            inherit (nixpkgs.lib) nixosSystem;
+            package = self.packages.${system}.open-design;
+          };
+        }
+      );
+
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+
+      overlays.default = final: _prev: {
+        open-design = final.callPackage ./package.nix { };
+      };
+
+      nixosModules.default =
+        { lib, pkgs, ... }:
+        {
+          imports = [ ./nixos-module.nix ];
+          programs.open-design.package = lib.mkDefault (
+            self.packages.${pkgs.stdenv.hostPlatform.system}.open-design
+          );
+        };
+      nixosModules.open-design = self.nixosModules.default;
+    };
+}
