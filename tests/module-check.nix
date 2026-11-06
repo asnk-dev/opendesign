@@ -27,14 +27,27 @@ let
 
   defaults = evaluate { };
   withTools = evaluate { extraPackages = [ pkgs.git ]; };
+  withHosts = evaluate {
+    allowedInternalHosts = [
+      "pica"
+      "192.168.1.20"
+    ];
+  };
 
-  configuredPackage = lib.findFirst (
-    candidate: lib.hasPrefix "open-design-configured" candidate.name
-  ) (throw "configured package not found") withTools.config.environment.systemPackages;
+  findConfigured =
+    evaluated:
+    lib.findFirst (
+      candidate: lib.hasPrefix "open-design-configured" candidate.name
+    ) (throw "configured package not found") evaluated.config.environment.systemPackages;
+  configuredPackage = findConfigured withTools;
+  hostsPackage = findConfigured withHosts;
 in
 assert lib.elem package defaults.config.environment.systemPackages;
 assert !(lib.elem package withTools.config.environment.systemPackages);
+assert !(lib.elem package withHosts.config.environment.systemPackages);
 pkgs.runCommand "open-design-module-check" { } ''
   grep -F '${lib.makeBinPath [ pkgs.git ]}' ${configuredPackage}/bin/open-design
+  ! grep -F OD_ALLOWED_INTERNAL_HOSTS ${configuredPackage}/bin/open-design
+  grep -F "OD_ALLOWED_INTERNAL_HOSTS='pica,192.168.1.20'" ${hostsPackage}/bin/open-design
   touch "$out"
 ''

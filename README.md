@@ -36,6 +36,8 @@ OIDC.
             enable = true;
             # Optional: agent CLIs and tools OpenDesign should find on PATH.
             extraPackages = [ pkgs.git ];
+            # Optional: provider hosts that resolve to private IPs.
+            allowedInternalHosts = [ "pica" ];
           };
         })
       ];
@@ -70,7 +72,14 @@ OIDC.
 Both modules take the same `programs.open-design` options. The NixOS module
 installs into `environment.systemPackages`; the Home Manager module installs
 into `home.packages`. `programs.open-design.finalPackage` is the installed
-package, with `extraPackages` on its PATH.
+package, wrapped with the options below.
+
+- `extraPackages` is prepended to the client's PATH, for agent CLIs and tools.
+- `allowedInternalHosts` is exported as `OD_ALLOWED_INTERNAL_HOSTS`. OpenDesign
+  rejects provider base URLs that resolve to private addresses (LAN,
+  Tailscale) with "Access forbidden. Verify your account, region, or
+  organization." List the exact hostname or IP used in the base URL; CIDR
+  ranges are ignored. Loopback is always allowed.
 
 `overlays.default` adds `pkgs.open-design`.
 

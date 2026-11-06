@@ -28,15 +28,31 @@ in
       '';
     };
 
+    allowedInternalHosts = lib.mkOption {
+      type = lib.types.listOf (lib.types.strMatching "[^,[:space:]/]+");
+      default = [ ];
+      example = [
+        "pica"
+        "192.168.1.20"
+      ];
+      description = ''
+        Hostnames or IP addresses that user-configured provider endpoints may
+        use even though they resolve to private address space, exported as
+        OD_ALLOWED_INTERNAL_HOSTS. OpenDesign otherwise rejects such endpoints
+        with "Access forbidden". List exact hosts; CIDR ranges are not
+        supported. Loopback addresses are always allowed.
+      '';
+    };
+
     finalPackage = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
-      description = "The installed package, including extraPackages on its PATH.";
+      description = "The installed package, wrapped with extraPackages and allowedInternalHosts.";
     };
   };
 
   config.programs.open-design.finalPackage =
-    if cfg.extraPackages == [ ] then
+    if cfg.extraPackages == [ ] && cfg.allowedInternalHosts == [ ] then
       cfg.package
     else
       pkgs.symlinkJoin {
@@ -44,8 +60,21 @@ in
         paths = [ cfg.package ];
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
-          wrapProgram "$out/bin/open-design" \
-            --prefix PATH : ${lib.makeBinPath cfg.extraPackages}
+          wrapProgram "$out/bin/open-design" ${
+            lib.escapeShellArgs (
+              lib.optionals (cfg.extraPackages != [ ]) [
+                "--prefix"
+                "PATH"
+                ":"
+                (lib.makeBinPath cfg.extraPackages)
+              ]
+              ++ lib.optionals (cfg.allowedInternalHosts != [ ]) [
+                "--set"
+                "OD_ALLOWED_INTERNAL_HOSTS"
+                (lib.concatStringsSep "," cfg.allowedInternalHosts)
+              ]
+            )
+          }
         '';
         inherit (cfg.package) meta;
       };
