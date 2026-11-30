@@ -1,0 +1,44 @@
+name: Build and cache
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+concurrency:
+  group: build-and-cache
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate Cachix configuration
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          test -n "$CACHIX_AUTH_TOKEN" || { echo "CACHIX_AUTH_TOKEN repository secret is required" >&2; exit 1; }
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Set up niks3 cache
+        uses: Mic92/niks3-action@6d24bc1d87acdfac8e5dc3266f7b28ae99051adf # v1.5.0
+        with:
+          server-url: https://amber.asnk.io
+      - name: Evaluate every supported system
+        run: nix flake check --accept-flake-config --all-systems --no-build
+      - name: Build package
+        run: nix build --accept-flake-config --print-build-logs .#open-design
+      - name: Build checks
+        run: nix flake check --accept-flake-config --print-build-logs
+      - name: Upload package to Cachix
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: od
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          pathsToPush: result
